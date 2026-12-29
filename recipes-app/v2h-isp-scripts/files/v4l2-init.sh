@@ -47,7 +47,19 @@ load_modules() {
 }
 
 run_userspace_driver() {
-    ps | grep mali_iv021_is[p] | awk '{print $1}' | xargs kill 2> /dev/null
+    # "ps" without options lists only this terminal: use pidof, and wait until the
+    # old program is gone, or the new one cannot open the ISP devices.
+    elfs="mali_iv021_isp.elf mali_iv021_isp-single.elf"
+    pids=`pidof $elfs`
+    if [ "$pids" != "" ]; then
+        kill $pids 2> /dev/null
+        for t in `seq 1 30`; do
+            pidof $elfs > /dev/null || break
+            sleep 0.1
+        done
+        pids=`pidof $elfs`
+        [ "$pids" != "" ] && kill -9 $pids 2> /dev/null && sleep 0.2
+    fi
     if [ -c /dev/video1fr ]; then
         mali_iv021_isp.elf &
     else

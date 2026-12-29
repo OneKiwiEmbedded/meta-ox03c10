@@ -12,9 +12,9 @@ in `meta-renesas` (OneKiwiEmbedded/renesas-rz-meta-4, branch
 | | |
 |---|---|
 | Normal mode (RAW10) | tested with the `sdk6.0` image: 30 fps, photo, H.264, H.265 |
-| HDR mode (RAW12) | the same settings, written by hand into the ISP of the `sdk6.0` image, gave 30 fps and a correct picture with a lit lamp in view |
-| Image built from this branch | not tested yet |
-| HDMI output, 4GB board | not tested yet |
+| HDR mode (RAW12) | tested with the kernel, dtb and `v4l2-init.sh` of this branch: 30 fps, photo, H.264, switching between both modes |
+| HDR compared with normal, same window view at dusk | outside and room visible in both; noise in dark parts 0.3 (HDR) and 2.7 (normal); the HDR sky is paler |
+| Complete `core-image-weston` image, HDMI output, 4GB board | not tested yet |
 
 **Using the camera (ISP photo, video, HDMI): [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md),
 Vietnamese: [docs/TEST_GUIDE_VI.md](docs/TEST_GUIDE_VI.md).**
@@ -137,4 +137,6 @@ v4l2-ctl -d /dev/video0fr -c isp_sensor_preset=0
 
 - ISP tuning: the ISP calibration is still the Renesas IMX415 one, so colour and
   noise are not final. The sensor black level is set to match it.
-- HDR mode: test of the built image, dark scenes, tuning of tone mapping.
+- HDR mode: colour of very bright areas (the sky turns pale), test in direct
+  sunlight and in dark scenes.
+- HDR mode: green edges can appear on bright objects while the camera moves.

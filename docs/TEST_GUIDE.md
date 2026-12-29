@@ -35,12 +35,13 @@ after `waylandsink`.
 
 ```sh
 v4l2-ctl -d /dev/video0fr --set-fmt-video=width=1920,height=1080,pixelformat=NV12 \
-  --stream-mmap --stream-skip=120 --stream-count=1 --stream-to=/tmp/photo.nv12
+  --stream-mmap --stream-skip=300 --stream-count=1 --stream-to=/tmp/photo.nv12
 gst-launch-1.0 -q filesrc location=/tmp/photo.nv12 ! \
   rawvideoparse width=1920 height=1080 format=nv12 ! \
   videoconvert ! jpegenc quality=92 ! filesink location=/root/photo.jpg
 ```
-The first 120 frames are skipped so that exposure and white balance settle.
+The first 300 frames (10 s) are skipped: exposure and white balance need 5 to 8 s to
+settle.
 
 ## 4. Record a video
 
@@ -49,11 +50,15 @@ The first 120 frames are skipped so that exposure and white balance settle.
 gst-launch-1.0 -e v4l2src device=/dev/video0fr io-mode=dmabuf num-buffers=300 ! \
   video/x-raw,width=1920,height=1080,format=NV12 ! \
   queue max-size-buffers=4 max-size-bytes=0 max-size-time=0 ! \
-  omxh264enc control-rate=2 target-bitrate=8000000 use-dmabuf=true ! \
+  omxh264enc control-rate=1 target-bitrate=8000000 use-dmabuf=true ! \
   h264parse ! qtmux ! filesink location=/root/video.mp4
 ```
 H.265: use `omxh265enc` and `h265parse`. Without `num-buffers` it records until
-`Ctrl+C`; keep `-e`, otherwise the mp4 file is not closed correctly.
+`Ctrl+C`; keep `-e`, otherwise the mp4 file is not closed correctly. The first 5 to 8 s
+show the exposure settling.
+
+Use `control-rate=1`. With `control-rate=2` the encoder sometimes ignored the target
+bitrate (40 to 110 Mbps instead of 8) and filled the storage.
 
 Copy the files, on the PC:
 ```sh
@@ -87,5 +92,7 @@ window and dark objects in the same picture.
 | HDR picture pink or very dark | old kernel with the new script: copy `Image` of this branch, reboot |
 | `(3864, 2176)` in the init output | old `v4l2-init.sh`: copy the one of this layer to `/root` |
 | `Failed to connect to Wayland display` | `systemctl status weston`; connect HDMI, then `systemctl restart weston` |
+| White picture after changing the mode, `ac_isp4uf ... already opened` in `dmesg` | an old ISP program is still running: use the `v4l2-init.sh` of this layer, or run `killall mali_iv021_isp-single.elf` first |
+| `No space left on the resource` | storage full: `df -h /`, delete old videos |
 | `Device or resource busy` | another program uses the camera: `ps -ef \| grep -E "gst-launch\|v4l2-ctl"` |
 | Blurred picture | adjust the lens focus |

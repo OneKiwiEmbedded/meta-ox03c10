@@ -35,12 +35,13 @@ vào sau `waylandsink`.
 
 ```sh
 v4l2-ctl -d /dev/video0fr --set-fmt-video=width=1920,height=1080,pixelformat=NV12 \
-  --stream-mmap --stream-skip=120 --stream-count=1 --stream-to=/tmp/photo.nv12
+  --stream-mmap --stream-skip=300 --stream-count=1 --stream-to=/tmp/photo.nv12
 gst-launch-1.0 -q filesrc location=/tmp/photo.nv12 ! \
   rawvideoparse width=1920 height=1080 format=nv12 ! \
   videoconvert ! jpegenc quality=92 ! filesink location=/root/photo.jpg
 ```
-Lệnh bỏ 120 khung đầu để ISP kịp chỉnh sáng và cân bằng trắng.
+Lệnh bỏ 300 khung đầu (10 giây) vì ISP cần 5 đến 8 giây để chỉnh sáng và cân bằng
+trắng.
 
 ## 4. Quay video
 
@@ -49,11 +50,15 @@ H.264, 10 giây (`num-buffers` = số giây x 30):
 gst-launch-1.0 -e v4l2src device=/dev/video0fr io-mode=dmabuf num-buffers=300 ! \
   video/x-raw,width=1920,height=1080,format=NV12 ! \
   queue max-size-buffers=4 max-size-bytes=0 max-size-time=0 ! \
-  omxh264enc control-rate=2 target-bitrate=8000000 use-dmabuf=true ! \
+  omxh264enc control-rate=1 target-bitrate=8000000 use-dmabuf=true ! \
   h264parse ! qtmux ! filesink location=/root/video.mp4
 ```
 H.265: dùng `omxh265enc` và `h265parse`. Bỏ `num-buffers` để quay tới khi bấm
-`Ctrl+C`; giữ `-e`, nếu không file mp4 sẽ hỏng.
+`Ctrl+C`; giữ `-e`, nếu không file mp4 sẽ hỏng. Trong 5 đến 8 giây đầu độ sáng còn thay
+đổi.
+
+Dùng `control-rate=1`. Với `control-rate=2`, bộ nén đôi khi bỏ qua mức đã đặt (40 đến
+110 Mbps thay vì 8) và làm đầy bộ nhớ.
 
 Chép file về, chạy trên máy tính:
 ```sh
@@ -86,5 +91,7 @@ nhất khi trong hình có đèn hoặc cửa sổ rất sáng cùng với đồ
 | Hình HDR bị hồng hoặc rất tối | kernel cũ chạy với script mới: chép `Image` của nhánh này rồi reboot |
 | `v4l2-init.sh` in ra `(3864, 2176)` | script cũ: chép `v4l2-init.sh` của layer này vào `/root` |
 | `Failed to connect to Wayland display` | `systemctl status weston`; cắm HDMI rồi chạy `systemctl restart weston` |
+| Hình trắng xóa sau khi đổi mode, `dmesg` có `ac_isp4uf ... already opened` | chương trình ISP cũ còn chạy: dùng `v4l2-init.sh` của layer này, hoặc chạy `killall mali_iv021_isp-single.elf` trước |
+| `No space left on the resource` | hết bộ nhớ: xem `df -h /`, xóa video cũ |
 | `Device or resource busy` | chương trình khác đang dùng camera: `ps -ef \| grep -E "gst-launch\|v4l2-ctl"` |
 | Hình mờ | chỉnh nét ống kính |
