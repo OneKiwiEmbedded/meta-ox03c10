@@ -5,11 +5,16 @@ Camera layer for the **OmniVision OX03C10 module** on `onekiwi-rzv2h-4gb` and
 in `meta-renesas` (OneKiwiEmbedded/renesas-rz-meta-4, branch
 `feature/sdk60-onekiwi`). Same structure as `meta-imx412`.
 
-**Status (2026-12-29), 8GB board:** the driver probes (I2C 0x36, bus 12, chip ID
-`58 03 43`). With 2 data lanes and black level 50 set by hand in the registers of
-the previous kernel, the ISP gives 1920x1080 at 30 fps without dropped frames;
-photo, H.264 and H.265 recording work. This version has both settings built in;
-the image built from it, HDMI output and the 4GB board are not tested yet.
+**Branch `hdr`:** same as `sdk6.0`, plus HDR through the ISP: `v4l2-init.sh hdr`.
+
+**Status (2026-12-29), 8GB board:**
+
+| | |
+|---|---|
+| Normal mode (RAW10) | tested with the `sdk6.0` image: 30 fps, photo, H.264, H.265 |
+| HDR mode (RAW12) | the same settings, written by hand into the ISP of the `sdk6.0` image, gave 30 fps and a correct picture with a lit lamp in view |
+| Image built from this branch | not tested yet |
+| HDMI output, 4GB board | not tested yet |
 
 **Using the camera (ISP photo, video, HDMI): [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md),
 Vietnamese: [docs/TEST_GUIDE_VI.md](docs/TEST_GUIDE_VI.md).**
@@ -25,18 +30,20 @@ entity `imx415 ...`) so the Renesas ISP software accepts it.
 | Format | Sensor mode | Mbps/lane | Use |
 |---|---|---|---|
 | `SBGGR10_1X10` (`BG10`) | linear, HCG capture | 996 | ISP, `/dev/video0fr` |
-| `SBGGR12_1X12` (`BG12`) | HDR3 combined, 12-bit PWL | 600 | raw capture only (slower link, for the first test) |
+| `SBGGR12_1X12` (`BG12`) | HDR3 combined, 12-bit PWL | 600 | ISP HDR mode, `/dev/video0fr` |
 
 ## Contents
 
 | File | Changes |
 |---|---|
 | `imx415.c` | OX03C10 sensor driver -> `drivers/media/i2c/imx415.c` |
-| `IMX415_drv.c`, `IMX415_seq.h`, `IMX415_config.h` | ISP sensor wrapper (preset 0/1 = 1920x1080 RAW10, exposure and analog gain 1x..15.5x) |
+| `IMX415_drv.c`, `IMX415_seq.h`, `IMX415_config.h` | ISP sensor wrapper (preset 0/1 = RAW10, 2/3 = HDR RAW12, exposure and analog gain 1x..15.5x) |
+| `acamera_calibrations_ox03c10_hdr.c` | ISP tables of the HDR mode: decompander, static white balance, maximum ISP gain |
 | `0001-*-4gb-*.patch`, `0002-*-8gb-*.patch` | camera nodes of the board dts |
 | `0003-rzv2h-isp-min-capture-buffers.patch` | ISP reports 6 capture buffers (GStreamer frame rate) |
 | `0004-v4l2-async-fix-null-fwnode-deref.patch` | `match_fwnode()` checks `sd->fwnode` |
 | `0005-rzv2h-isp-10bit-input.patch` | ISP core input 10-bit (stock: 12-bit) |
+| `0006-rzv2h-isp-ox03c10-hdr-calibration.patch` | ISP native WDR mode uses the linear tables + the HDR ones above |
 | `recipes-app/v2h-isp-scripts` | OX03C10 `v4l2-init.sh` in `/root` |
 
 dts change: 2 data lanes (sensor and CSI20 side), `clk_ext_camera` 24 MHz, `imx415a@36` on `i2c6_csi0`, no
@@ -49,6 +56,22 @@ the meta-rz-isp kernel patches.
 The register tables come from the Rockchip OX03C10 driver (GPL-2.0), with a
 10 ms wait after the soft reset, `0x3820 = 0x20` (BGGR) and `0x4317 = 0x08` (no
 embedded rows) added.
+
+## HDR mode
+
+The sensor takes three captures per frame (HCG, LCG, very short) and combines them
+to 20 bits, sent as 12-bit PWL data. The ISP expands the data with decompander 1
+(`WDR_MODE_NATIVE`), then its tone mapping makes the 8-bit picture.
+
+- The analog gain is the same for the three captures, the ISP exposure control
+  sets it.
+- In HDR mode the sensor applies part of the white balance (`0x5280`, `0x5480`,
+  `0x5880`). These registers and `ox03c10_hdr_static_wb` belong together.
+- The first 40 % of the ISP range is linear, brighter parts are compressed. In
+  very dark scenes HDR mode may show more noise than normal mode (not measured).
+
+Renesas supports only linear and 2-exposure HDR in the ISP package; the native
+mode used here is in the driver but not on the Renesas support list.
 
 ## Build
 
@@ -95,7 +118,7 @@ For the 996 Mbps link use `SBGGR10_1X10` and `BG10`.
 
 4. ISP:
 ```
-cd /root && ./v4l2-init.sh
+cd /root && ./v4l2-init.sh        # or: ./v4l2-init.sh hdr
 v4l2-ctl -d /dev/video0fr --stream-mmap --stream-count=300 --stream-to=/dev/null
 ```
 Photo, video and HDMI commands: [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md).
@@ -114,4 +137,4 @@ v4l2-ctl -d /dev/video0fr -c isp_sensor_preset=0
 
 - ISP tuning: the ISP calibration is still the Renesas IMX415 one, so colour and
   noise are not final. The sensor black level is set to match it.
-- HDR through the ISP (12-bit PWL needs decompanding).
+- HDR mode: test of the built image, dark scenes, tuning of tone mapping.

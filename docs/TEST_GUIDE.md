@@ -11,6 +11,13 @@ cd /root && ./v4l2-init.sh
 ```
 Expected: `preset=0, (1920, 1080) => 1920x1080+0+0` and `v4l2-init.sh: done.`
 
+HDR mode, for scenes with a lamp, a window or the sun in view:
+```sh
+cd /root && ./v4l2-init.sh hdr
+```
+Expected: `preset=2, ...`. All commands below stay the same. To go back to the normal
+mode run `./v4l2-init.sh`. Stop preview and recording before changing the mode.
+
 ## 2. HDMI preview
 
 Connect the HDMI board and the monitor before power-on.
@@ -62,12 +69,20 @@ gst-launch-1.0 -v v4l2src device=/dev/video0fr num-buffers=150 ! \
 ```
 Expected: about 30 fps, `dropped: 0`.
 
-## 6. Problems
+## 6. HDR check
+
+Point the camera at a lit lamp and take one photo in each mode (section 3, with a
+different file name). In HDR mode the lamp keeps its shape and the room around it
+stays visible; in normal mode either the lamp is a white patch or the room is dark.
+
+## 7. Problems
 
 | Problem | Check |
 |---|---|
 | No picture, the command waits | `dmesg \| grep -i -E "ox03c10\|lanes found"`: chip ID `58 03 43` and `2 lanes found` |
 | `4 lanes found` | old dtb: copy `Image` and the dtb of this layer |
+| `unknown mode - hdr` | old `v4l2-init.sh`: copy the one of this layer to `/root` |
+| HDR picture pink or very dark | old kernel with the new script: copy `Image` of this branch, reboot |
 | `(3864, 2176)` in the init output | old `v4l2-init.sh`: copy the one of this layer to `/root` |
 | `Failed to connect to Wayland display` | `systemctl status weston`; connect HDMI, then `systemctl restart weston` |
 | `Device or resource busy` | another program uses the camera: `ps -ef \| grep -E "gst-launch\|v4l2-ctl"` |

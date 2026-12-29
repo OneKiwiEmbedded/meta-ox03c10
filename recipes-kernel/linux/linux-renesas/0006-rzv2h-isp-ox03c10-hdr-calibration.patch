@@ -1,0 +1,46 @@
+ISP: use the OX03C10 HDR calibration in WDR_MODE_NATIVE
+
+The stock native tables do not fit the IMX415/OX03C10 modules. Take the linear
+mode tables and let acamera_calibrations_ox03c10_hdr.c replace the decompander,
+static white balance and maximum gain tables.
+
+--- a/drivers/media/platform/renesas/rzv2h-isp/subdev/iq/src/calibration/acamera_get_calibrations_dummy.c
++++ b/drivers/media/platform/renesas/rzv2h-isp/subdev/iq/src/calibration/acamera_get_calibrations_dummy.c
+@@ -32,6 +32,7 @@
+ extern uint32_t get_calibrations_dynamic_fs_lin_hdr_dummy( ACameraCalibrations *c );
+ 
+ extern uint32_t get_calibrations_dynamic_native_dummy( ACameraCalibrations *c );
++extern void ox03c10_hdr_calibrations( ACameraCalibrations *c );
+ 
+ int fs_lin_separate;
+ module_param(fs_lin_separate, int, S_IRUGO|S_IWUSR);
+@@ -56,7 +57,8 @@
+         break;
+     case WDR_MODE_NATIVE:
+         LOG( LOG_DEBUG, "calibration switching to WDR_MODE_NATIVE %d ", (int)preset );
+-        ret += (get_calibrations_dynamic_native_dummy(c)+get_calibrations_static_native_dummy(c));
++        ret += ( get_calibrations_dynamic_linear_dummy( c ) + get_calibrations_static_linear_dummy( c ) );
++        ox03c10_hdr_calibrations( c );
+         break;
+     case WDR_MODE_FS_LIN:
+         if (fs_lin_separate == 1) {
+--- a/drivers/media/platform/renesas/rzv2h-isp/subdev/iq/src/calibration/acamera_get_calibrations_dummy_1.c
++++ b/drivers/media/platform/renesas/rzv2h-isp/subdev/iq/src/calibration/acamera_get_calibrations_dummy_1.c
+@@ -30,6 +30,7 @@
+ extern uint32_t get_calibrations_dynamic_fs_lin_dummy_1( ACameraCalibrations *c );
+ extern uint32_t get_calibrations_dynamic_fs_lin_hdr_dummy_1( ACameraCalibrations *c );
+ extern uint32_t get_calibrations_dynamic_native_dummy_1( ACameraCalibrations *c );
++extern void ox03c10_hdr_calibrations( ACameraCalibrations *c );
+ 
+ extern int fs_lin_separate;
+ 
+@@ -53,7 +54,8 @@
+         break;
+     case WDR_MODE_NATIVE:
+         LOG( LOG_DEBUG, "calibration switching to WDR_MODE_NATIVE %d ", (int)preset );
+-        ret += (get_calibrations_dynamic_native_dummy_1(c)+get_calibrations_static_native_dummy_1(c));
++        ret += ( get_calibrations_dynamic_linear_dummy_1( c ) + get_calibrations_static_linear_dummy_1( c ) );
++        ox03c10_hdr_calibrations( c );
+         break;
+     case WDR_MODE_FS_LIN:
+         if (fs_lin_separate == 1) {

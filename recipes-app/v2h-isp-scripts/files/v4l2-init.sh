@@ -1,6 +1,6 @@
 #!/bin/sh
 # OneKiwi RZ/V2H + OX03C10 (meta-ox03c10): based on the meta-rz-isp v4l2-init.sh
-# (IMX415, SBGGR12). Usage: v4l2-init.sh [1080p]
+# (IMX415, SBGGR12). Usage: v4l2-init.sh [1080p|hdr]
 scriptname=`basename $0`
 log() {
     echo "$scriptname: $@"
@@ -86,6 +86,15 @@ set_mode() {
             # OX03C10 linear HCG RAW10
             calc_selection 1920 1080 1920 1080
             preset=0
+            mbus=SBGGR10_1X10
+            pixfmt=BG10
+            ;;
+        hdr)
+            # OX03C10 HDR3, 12-bit PWL RAW12
+            calc_selection 1920 1080 1920 1080
+            preset=2
+            mbus=SBGGR12_1X12
+            pixfmt=BG12
             ;;
 # MODE_END
         *)
@@ -109,8 +118,7 @@ run_media_ctl() {
     log "$cam: preset=$(($preset+$cam)), ($width, $height) => ${effective_width}x${effective_height}+$left+$top"
     check_selection
 
-    # OX03C10: RAW10 (SBGGR10)
-    fmt="fmt:SBGGR10_1X10/${width}x${height} field:none"
+    fmt="fmt:${mbus}/${width}x${height} field:none"
 
     csi2=""
     sensor=""
@@ -130,7 +138,7 @@ EOT
         media-ctl -d /dev/media$cam -V "'$sensor':0 [$fmt]"
         media-ctl -d /dev/media$cam -l "'$csi2':1 -> '$cru':0 [1]"
         media-ctl -d /dev/media$cam -l "'$sensor':0 -> '$csi2':0 [1]"
-        v4l2-ctl -d `media-ctl -d /dev/media$cam -e "$cru"` --set-fmt-video=width=$width,height=$height,pixelformat=BG10
+        v4l2-ctl -d `media-ctl -d /dev/media$cam -e "$cru"` --set-fmt-video=width=$width,height=$height,pixelformat=$pixfmt
     fi
     set_preset $cam $mode
 }

@@ -11,6 +11,13 @@ cd /root && ./v4l2-init.sh
 ```
 Kết quả đúng: `preset=0, (1920, 1080) => 1920x1080+0+0` và `v4l2-init.sh: done.`
 
+Mode HDR, dùng khi trong hình có đèn, cửa sổ hoặc mặt trời:
+```sh
+cd /root && ./v4l2-init.sh hdr
+```
+Kết quả đúng: `preset=2, ...`. Các lệnh bên dưới giữ nguyên. Về lại mode thường: chạy
+`./v4l2-init.sh`. Dừng xem hình và quay video trước khi đổi mode.
+
 ## 2. Xem hình trên HDMI
 
 Cắm board HDMI và màn hình trước khi bật nguồn.
@@ -62,12 +69,20 @@ gst-launch-1.0 -v v4l2src device=/dev/video0fr num-buffers=150 ! \
 ```
 Kết quả đúng: khoảng 30 fps, `dropped: 0`.
 
-## 6. Khi bị lỗi
+## 6. Kiểm tra HDR
+
+Chĩa camera vào một bóng đèn đang sáng, chụp mỗi mode một tấm (mục 3, đổi tên file).
+Mode HDR: bóng đèn còn rõ hình dạng và căn phòng xung quanh vẫn thấy được. Mode
+thường: hoặc đèn thành mảng trắng, hoặc căn phòng bị tối.
+
+## 7. Khi bị lỗi
 
 | Hiện tượng | Kiểm tra |
 |---|---|
 | Không có hình, lệnh đứng yên | `dmesg \| grep -i -E "ox03c10\|lanes found"`: phải có chip ID `58 03 43` và `2 lanes found` |
 | `4 lanes found` | dtb cũ: chép lại `Image` và dtb build từ layer này |
+| `unknown mode - hdr` | script cũ: chép `v4l2-init.sh` của layer này vào `/root` |
+| Hình HDR bị hồng hoặc rất tối | kernel cũ chạy với script mới: chép `Image` của nhánh này rồi reboot |
 | `v4l2-init.sh` in ra `(3864, 2176)` | script cũ: chép `v4l2-init.sh` của layer này vào `/root` |
 | `Failed to connect to Wayland display` | `systemctl status weston`; cắm HDMI rồi chạy `systemctl restart weston` |
 | `Device or resource busy` | chương trình khác đang dùng camera: `ps -ef \| grep -E "gst-launch\|v4l2-ctl"` |

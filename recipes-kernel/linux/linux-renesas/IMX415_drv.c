@@ -36,7 +36,10 @@
 #include "sensor_bus_config.h"
 
 /*
- * OX03C10 linear HCG mode, 1920x1080 30 fps, RAW10, 2 lanes 996 Mbps/lane.
+ * OX03C10 1920x1080 30 fps, 2 lanes.
+ * Linear HCG mode: RAW10, 996 Mbps/lane.
+ * HDR3 mode: three captures (HCG, LCG, VS) combined by the sensor, 12-bit PWL,
+ * 600 Mbps/lane. The ISP expands the PWL data (WDR_MODE_NATIVE).
  * File and function names stay IMX415 for the Renesas ISP software.
  *
  * Exposure and frame length registers count in units of 2 rows:
@@ -44,6 +47,7 @@
  */
 #define PIXEL_CLOCK 90000000
 #define LANE_MBPS 996
+#define LANE_MBPS_HDR 600
 #define OX03C10_HTS 4350
 #define OX03C10_VTS 686
 #define OX03C10_INT_MIN 4
@@ -63,7 +67,8 @@ static void sensor_get_lines_per_second( void *ctx );
 static void start_streaming( void *ctx );
 static void stop_streaming( void *ctx );
 
-// Preset 0 = camera 0, preset 1 = camera 1 (v4l2-init.sh adds the camera number)
+// Linear: preset 0 = camera 0, preset 1 = camera 1 (v4l2-init.sh adds the camera
+// number). HDR: preset 2 = camera 0, preset 3 = camera 1.
 static sensor_mode_t supported_modes[] = {
     {
         .wdr_mode = WDR_MODE_LINEAR,
@@ -89,6 +94,32 @@ static sensor_mode_t supported_modes[] = {
         .sensor_settings = {
             .pixel_area = PIXEL_AREA_1920x1080,
             .mbps = LANE_MBPS,
+        }
+    },
+    {
+        .wdr_mode = WDR_MODE_NATIVE,
+        .fps = 30 * 256,
+        .resolution.width = 1920,
+        .resolution.height = 1080,
+        .bits = 12,
+        .exposures = 1, // one combined image on the link
+        .seq_table_index = 1,
+        .sensor_settings = {
+            .pixel_area = PIXEL_AREA_1920x1080,
+            .mbps = LANE_MBPS_HDR,
+        }
+    },
+    {
+        .wdr_mode = WDR_MODE_NATIVE,
+        .fps = 30 * 256,
+        .resolution.width = 1920,
+        .resolution.height = 1080,
+        .bits = 12,
+        .exposures = 1, // one combined image on the link
+        .seq_table_index = 1,
+        .sensor_settings = {
+            .pixel_area = PIXEL_AREA_1920x1080,
+            .mbps = LANE_MBPS_HDR,
         }
     },
 };
@@ -193,6 +224,14 @@ static void sensor_update( void *ctx )
     acamera_sbus_write_u8( p_sbus, 0x3502, ( uint8_t )( p_ctx->int_time & 0xFF ) );
     acamera_sbus_write_u8( p_sbus, 0x3508, ( uint8_t )( again_reg >> 8 ) );
     acamera_sbus_write_u8( p_sbus, 0x3509, ( uint8_t )( again_reg & 0xFF ) );
+    if ( p_ctx->wdr_mode == WDR_MODE_NATIVE ) {
+        // HDR: same gain for the LCG and VS captures, so that the combined
+        // image stays linear. HCG and LCG share the exposure time.
+        acamera_sbus_write_u8( p_sbus, 0x3588, ( uint8_t )( again_reg >> 8 ) );
+        acamera_sbus_write_u8( p_sbus, 0x3589, ( uint8_t )( again_reg & 0xFF ) );
+        acamera_sbus_write_u8( p_sbus, 0x35C8, ( uint8_t )( again_reg >> 8 ) );
+        acamera_sbus_write_u8( p_sbus, 0x35C9, ( uint8_t )( again_reg & 0xFF ) );
+    }
     acamera_sbus_write_u8( p_sbus, 0x3208, 0x10 );
     acamera_sbus_write_u8( p_sbus, 0x3208, 0xA0 );
 

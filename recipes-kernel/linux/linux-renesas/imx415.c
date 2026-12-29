@@ -8,7 +8,7 @@
  *
  * Formats (2 lanes, 24 MHz XVCLK, 1920x1080 30 fps):
  *   SBGGR10_1X10  linear, HCG capture, 996 Mbps/lane   -> used with the ISP
- *   SBGGR12_1X12  HDR3 (HCG+LCG+VS) PWL 12-bit, 600 Mbps/lane -> raw capture
+ *   SBGGR12_1X12  HDR3 (HCG+LCG+VS) PWL 12-bit, 600 Mbps/lane -> ISP HDR mode
  *
  * Only data lanes 1 and 2 of the camera module reach the board connector, so
  * the sensor is set to 2 lanes (0x3012 = 0x21, the Rockchip value is 0x41).
@@ -1188,7 +1188,12 @@ static const struct ox03c10_reg ox03c10_linear_hcg_raw10_996mbps[] = {
 	{ 0x3509, 0x00 },
 };
 
-/* HDR3 HCG+LCG+VS combined by the sensor, 12-bit PWL */
+/*
+ * HDR3 HCG+LCG+VS combined by the sensor, 12-bit PWL.
+ * Same table as in the ISP file IMX415_seq.h. The white balance gains (0x5280,
+ * 0x5480, 0x5880: B, Gb, Gr, R, 0x0400 = 1x) belong to the ISP static white
+ * balance in acamera_calibrations_ox03c10_hdr.c. Change them together.
+ */
 static const struct ox03c10_reg ox03c10_hdr3_pwl_raw12_600mbps[] = {
 	{ 0x0103, 0x01 },
 	{ 0x0107, 0x01 },
@@ -2398,22 +2403,22 @@ static const struct ox03c10_reg ox03c10_hdr3_pwl_raw12_600mbps[] = {
 	{ 0x5b7c, 0x01 },
 	{ 0x5b7d, 0x38 },
 	{ 0x5b7e, 0x01 },
-	{ 0x5280, 0x05 },
-	{ 0x5281, 0xf2 },
+	{ 0x5280, 0x07 },
+	{ 0x5281, 0x8e },
 	{ 0x5282, 0x04 },
 	{ 0x5283, 0x00 },
 	{ 0x5284, 0x04 },
 	{ 0x5285, 0x00 },
-	{ 0x5286, 0x07 },
-	{ 0x5287, 0x3f },
-	{ 0x5480, 0x05 },
-	{ 0x5481, 0xf2 },
+	{ 0x5286, 0x08 },
+	{ 0x5287, 0x2b },
+	{ 0x5480, 0x07 },
+	{ 0x5481, 0x8e },
 	{ 0x5482, 0x04 },
 	{ 0x5483, 0x00 },
 	{ 0x5484, 0x04 },
 	{ 0x5485, 0x00 },
-	{ 0x5486, 0x07 },
-	{ 0x5487, 0x3f },
+	{ 0x5486, 0x08 },
+	{ 0x5487, 0x2b },
 	{ 0x5680, 0x06 },
 	{ 0x5681, 0x58 },
 	{ 0x5682, 0x04 },
@@ -2422,14 +2427,14 @@ static const struct ox03c10_reg ox03c10_hdr3_pwl_raw12_600mbps[] = {
 	{ 0x5685, 0x00 },
 	{ 0x5686, 0x06 },
 	{ 0x5687, 0x5f },
-	{ 0x5880, 0x05 },
-	{ 0x5881, 0xf2 },
+	{ 0x5880, 0x07 },
+	{ 0x5881, 0x8e },
 	{ 0x5882, 0x04 },
 	{ 0x5883, 0x00 },
 	{ 0x5884, 0x04 },
 	{ 0x5885, 0x00 },
-	{ 0x5886, 0x07 },
-	{ 0x5887, 0x3f },
+	{ 0x5886, 0x08 },
+	{ 0x5887, 0x2b },
 	{ 0x4221, 0x13 },
 	{ 0x3501, 0x01 },
 	{ 0x3502, 0xc8 },
