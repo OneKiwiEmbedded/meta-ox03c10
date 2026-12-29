@@ -6,9 +6,12 @@
  * entity "imx415 ..."), because the Renesas ISP software only accepts that
  * sensor name.
  *
- * Formats (4 lanes, 24 MHz XVCLK, 1920x1080 30 fps):
+ * Formats (2 lanes, 24 MHz XVCLK, 1920x1080 30 fps):
  *   SBGGR10_1X10  linear, HCG capture, 996 Mbps/lane   -> used with the ISP
  *   SBGGR12_1X12  HDR3 (HCG+LCG+VS) PWL 12-bit, 600 Mbps/lane -> raw capture
+ *
+ * Only data lanes 1 and 2 of the camera module reach the board connector, so
+ * the sensor is set to 2 lanes (0x3012 = 0x21, the Rockchip value is 0x41).
  *
  * The register tables come from the Rockchip OX03C10 driver,
  * Copyright (C) 2023 Rockchip Electronics Co., Ltd. (GPL-2.0).
@@ -36,7 +39,7 @@
 #define OX03C10_PRE_ISP_DEFAULT		0x0f
 
 #define OX03C10_INCLK_RATE		24000000
-#define OX03C10_NUM_DATA_LANES		4
+#define OX03C10_NUM_DATA_LANES		2
 
 #define OX03C10_WIDTH			1920
 #define OX03C10_HEIGHT			1080
@@ -65,7 +68,7 @@ struct ox03c10_mode {
 	unsigned int link_freq_idx;
 	/*
 	 * The CSI-2 receiver computes the lane rate from this value:
-	 * Mbps/lane = pixel_rate * bpp / 4 lanes.
+	 * Mbps/lane = pixel_rate * bpp / 2 lanes.
 	 */
 	s64 pixel_rate;
 	bool linear;	/* exposure and gain controls are used */
@@ -143,7 +146,7 @@ static const struct ox03c10_reg ox03c10_linear_hcg_raw10_996mbps[] = {
 	{ 0x3005, 0x80 },
 	{ 0x3007, 0x01 },
 	{ 0x3008, 0x80 },
-	{ 0x3012, 0x41 },
+	{ 0x3012, 0x21 },
 	{ 0x3020, 0x05 },
 	{ 0x3700, 0x28 },
 	{ 0x3701, 0x15 },
@@ -1238,7 +1241,7 @@ static const struct ox03c10_reg ox03c10_hdr3_pwl_raw12_600mbps[] = {
 	{ 0x3005, 0x80 },
 	{ 0x3007, 0x01 },
 	{ 0x3008, 0x80 },
-	{ 0x3012, 0x41 },
+	{ 0x3012, 0x21 },
 	{ 0x3020, 0x05 },
 	{ 0x3700, 0x28 },
 	{ 0x3701, 0x15 },
@@ -2452,7 +2455,7 @@ static const struct ox03c10_mode ox03c10_modes[] = {
 		.regs = ox03c10_linear_hcg_raw10_996mbps,
 		.num_regs = ARRAY_SIZE(ox03c10_linear_hcg_raw10_996mbps),
 		.link_freq_idx = 0,
-		.pixel_rate = 398400000,
+		.pixel_rate = 199200000,
 		.linear = true,
 	},
 	{
@@ -2461,7 +2464,7 @@ static const struct ox03c10_mode ox03c10_modes[] = {
 		.regs = ox03c10_hdr3_pwl_raw12_600mbps,
 		.num_regs = ARRAY_SIZE(ox03c10_hdr3_pwl_raw12_600mbps),
 		.link_freq_idx = 1,
-		.pixel_rate = 200000000,
+		.pixel_rate = 100000000,
 	},
 };
 

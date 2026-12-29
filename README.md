@@ -5,11 +5,17 @@ Camera layer for the **OmniVision OX03C10 module** on `onekiwi-rzv2h-4gb` and
 in `meta-renesas` (OneKiwiEmbedded/renesas-rz-meta-4, branch
 `feature/sdk60-onekiwi`). Same structure as `meta-imx412`.
 
-**Status (2026-12-29): written and compile-checked on a PC. Not yet built with
-bitbake, not yet tested on a board.** Only the I2C address 0x36 on bus 12 and the
-chip ID `58 03 43` are confirmed on the 8GB board.
+**Status (2026-12-29):** on the 8GB board the driver probes (I2C 0x36, bus 12, chip
+ID `58 03 43`). With 2 data lanes set by hand in the registers, RAW10 and RAW12
+both stream at 30 fps without link errors, and the colour bars and Bayer order
+are correct. This version makes 2 lanes the default; the image built from it is
+not tested yet. 4GB board: not tested.
 
-OX03C10 module: 24 MHz XVCLK, I2C `0x36`, one camera on CSI20, 4 lanes, BGGR,
+**2 data lanes, not 4:** only D0 and D1 of our module reach the board. With 4
+lanes the CSI-2 receiver gets malformed packets and no frames, for any lane order
+or polarity. 2 lanes are enough for 1080p30.
+
+OX03C10 module: 24 MHz XVCLK, I2C `0x36`, one camera on CSI20, 2 lanes, BGGR,
 1920x1080 30 fps. The driver keeps the IMX415 names (`imx415.c`, `IMX415_*`,
 entity `imx415 ...`) so the Renesas ISP software accepts it.
 
@@ -30,7 +36,7 @@ entity `imx415 ...`) so the Renesas ISP software accepts it.
 | `0005-rzv2h-isp-10bit-input.patch` | ISP core input 10-bit (stock: 12-bit) |
 | `recipes-app/v2h-isp-scripts` | OX03C10 `v4l2-init.sh` in `/root` |
 
-dts change: `clk_ext_camera` 24 MHz, `imx415a@36` on `i2c6_csi0`, no
+dts change: 2 data lanes (sensor and CSI20 side), `clk_ext_camera` 24 MHz, `imx415a@36` on `i2c6_csi0`, no
 `reset-gpios`; P3_1 (camera power) and P3_0 (camera reset) are held high by
 gpio-hogs, `lens` and `sensor` enabled. The ISP nodes come from `meta-onekiwi`.
 

@@ -4,7 +4,7 @@
 #include "sensor_init.h"
 
 /*
- * OX03C10 1920x1080 30 fps linear HCG RAW10, 4 lanes 996 Mbps, 24 MHz XVCLK.
+ * OX03C10 1920x1080 30 fps linear HCG RAW10, 2 lanes 996 Mbps, 24 MHz XVCLK.
  * Same table as in imx415.c. From the Rockchip OX03C10 driver,
  * Copyright (C) 2023 Rockchip Electronics Co., Ltd. (GPL-2.0).
  * Address 0xFFFF = wait, value in ms.
@@ -60,7 +60,7 @@ static const acam_reg_t ox03c10_linear_hcg_raw10_996mbps[] = {
     { 0x3005, 0x80, 0x0, 1 },
     { 0x3007, 0x01, 0x0, 1 },
     { 0x3008, 0x80, 0x0, 1 },
-    { 0x3012, 0x41, 0x0, 1 },
+    { 0x3012, 0x21, 0x0, 1 },
     { 0x3020, 0x05, 0x0, 1 },
     { 0x3700, 0x28, 0x0, 1 },
     { 0x3701, 0x15, 0x0, 1 },

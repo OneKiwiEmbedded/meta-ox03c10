@@ -36,7 +36,7 @@
 #include "sensor_bus_config.h"
 
 /*
- * OX03C10 linear HCG mode, 1920x1080 30 fps, RAW10, 4 lanes 996 Mbps/lane.
+ * OX03C10 linear HCG mode, 1920x1080 30 fps, RAW10, 2 lanes 996 Mbps/lane.
  * File and function names stay IMX415 for the Renesas ISP software.
  *
  * Exposure and frame length registers count in units of 2 rows:

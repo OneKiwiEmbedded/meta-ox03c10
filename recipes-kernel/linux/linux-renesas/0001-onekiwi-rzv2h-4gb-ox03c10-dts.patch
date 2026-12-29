@@ -3,7 +3,8 @@ Subject: [PATCH] arm64: dts: renesas: onekiwi-rzv2h-4gb: OX03C10 camera
 
 Camera nodes only, the rest of the board DTS is unchanged:
 - clk_ext_camera 24 MHz (OX03C10 module XVCLK)
-- imx415a@36 (OX03C10) on i2c6_csi0, no reset-gpios, link-frequencies
+- imx415a@36 (OX03C10) on i2c6_csi0, no reset-gpios, 2 data lanes,
+  link-frequencies
   498 MHz (RAW10, 996 Mbps/lane) and 300 MHz (RAW12, 600 Mbps/lane)
 - gpio-hogs P3_1 (camera power) and P3_0 (camera reset) high
 - lens and sensor nodes enabled
@@ -12,7 +13,7 @@ The ISP nodes (input_video_control, iq, isp -> imx415a) are enabled by
 meta-onekiwi (onekiwi-rzv2h-isp.dtsi) when meta-rz-isp is used.
 ---
 diff --git a/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts b/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts
-index 78025d7..d6b0cf9 100644
+index 78025d7..72e434a 100644
 --- a/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts
 +++ b/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts
 @@ -168,7 +168,7 @@
@@ -24,6 +25,15 @@ index 78025d7..d6b0cf9 100644
   	};
   
  	imx415_ovdd_1v8: 1p8v {
+@@ -457,7 +457,7 @@
+ 			reg = <0>;
+ 			csi20_in: endpoint {
+ 				clock-lanes = <0>;
+-				data-lanes = <1 2 3 4>;
++				data-lanes = <1 2>;	/* OX03C10 module: 2 lanes only */
+ 				remote-endpoint = <&imx415a_to_csi20>;
+ 			};
+ 		};
 @@ -674,22 +674,22 @@
  &i2c6_csi0 {
  	status = "okay";
@@ -44,8 +54,9 @@ index 78025d7..d6b0cf9 100644
  		port {
  			imx415a_to_csi20: endpoint {
  				clock-lanes = <0>;
- 				data-lanes = <1 2 3 4>;
+-				data-lanes = <1 2 3 4>;
 -				link-frequencies = /bits/ 64 <445500000 445500000 445500000 445500000>;
++				data-lanes = <1 2>;	/* the module connects 2 lanes only */
 +				/* RAW10 996 Mbps/lane, RAW12 600 Mbps/lane (imx415.c) */
 +				link-frequencies = /bits/ 64 <498000000 300000000>;
  				remote-endpoint = <&csi20_in>;

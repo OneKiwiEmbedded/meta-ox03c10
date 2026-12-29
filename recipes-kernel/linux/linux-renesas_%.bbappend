@@ -1,6 +1,6 @@
 # OmniVision OX03C10 camera for OneKiwi RZ/V2H 4GB/8GB
 # (SDK 6.0, scarthgap, Linux 6.1 + meta-rz-isp):
-# 24 MHz XVCLK, I2C 0x36, one camera on CSI20, 4 lanes, 1920x1080 30 fps,
+# 24 MHz XVCLK, I2C 0x36, one camera on CSI20, 2 lanes, 1920x1080 30 fps,
 # linear RAW10 996 Mbps/lane (ISP) or HDR PWL RAW12 600 Mbps/lane (raw only).
 #
 # The OX03C10 driver keeps the IMX415 names (imx415.c, IMX415_*), so the
