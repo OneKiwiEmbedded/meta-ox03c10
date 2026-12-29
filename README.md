@@ -5,11 +5,14 @@ Camera layer for the **OmniVision OX03C10 module** on `onekiwi-rzv2h-4gb` and
 in `meta-renesas` (OneKiwiEmbedded/renesas-rz-meta-4, branch
 `feature/sdk60-onekiwi`). Same structure as `meta-imx412`.
 
-**Status (2026-12-29):** on the 8GB board the driver probes (I2C 0x36, bus 12, chip
-ID `58 03 43`). With 2 data lanes set by hand in the registers, RAW10 and RAW12
-both stream at 30 fps without link errors, and the colour bars and Bayer order
-are correct. This version makes 2 lanes the default; the image built from it is
-not tested yet. 4GB board: not tested.
+**Status (2026-12-29), 8GB board:** the driver probes (I2C 0x36, bus 12, chip ID
+`58 03 43`). With 2 data lanes and black level 50 set by hand in the registers of
+the previous kernel, the ISP gives 1920x1080 at 30 fps without dropped frames;
+photo, H.264 and H.265 recording work. This version has both settings built in;
+the image built from it, HDMI output and the 4GB board are not tested yet.
+
+**Using the camera (ISP photo, video, HDMI): [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md),
+Vietnamese: [docs/TEST_GUIDE_VI.md](docs/TEST_GUIDE_VI.md).**
 
 **2 data lanes, not 4:** only D0 and D1 of our module reach the board. With 4
 lanes the CSI-2 receiver gets malformed packets and no frames, for any lane order
@@ -94,8 +97,10 @@ For the 996 Mbps link use `SBGGR10_1X10` and `BG10`.
 ```
 cd /root && ./v4l2-init.sh
 v4l2-ctl -d /dev/video0fr --stream-mmap --stream-count=300 --stream-to=/dev/null
-gst-launch-1.0 v4l2src device=/dev/video0fr ! waylandsink
 ```
+Photo, video and HDMI commands: [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md).
+
+Purple dark areas mean a wrong black level (`0x4027`, 0x32 in the RAW10 table).
 
 If the ISP colours are wrong (red and blue swapped, or green/purple), try the
 Bayer order without a rebuild. Default 3 = B first, 0 = R, 1 = Gr, 2 = Gb:
@@ -107,6 +112,6 @@ v4l2-ctl -d /dev/video0fr -c isp_sensor_preset=0
 
 ## Not done yet
 
-- ISP tuning: the ISP calibration is still the Renesas IMX415 one, so colour,
-  noise and black level are not final.
+- ISP tuning: the ISP calibration is still the Renesas IMX415 one, so colour and
+  noise are not final. The sensor black level is set to match it.
 - HDR through the ISP (12-bit PWL needs decompanding).

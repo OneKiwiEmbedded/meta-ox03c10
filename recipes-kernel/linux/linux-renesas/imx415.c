@@ -94,7 +94,11 @@ static const char * const ox03c10_supply_names[] = { "ovdd", "avdd", "dvdd" };
 
 static const s64 ox03c10_link_freqs[] = { 498000000, 300000000 };
 
-/* Same table as in the ISP file IMX415_seq.h */
+/*
+ * Same table as in the ISP file IMX415_seq.h.
+ * Black level 0x4027 = 50 (Rockchip: 64): the ISP calibration subtracts the
+ * IMX415 black level. With 64 the dark areas of the ISP image are purple.
+ */
 static const struct ox03c10_reg ox03c10_linear_hcg_raw10_996mbps[] = {
 	{ 0x0103, 0x01 },
 	{ 0x0107, 0x01 },
@@ -789,7 +793,7 @@ static const struct ox03c10_reg ox03c10_linear_hcg_raw10_996mbps[] = {
 	{ 0x4022, 0x40 },
 	{ 0x4023, 0x20 },
 	{ 0x4026, 0x00 },
-	{ 0x4027, 0x40 },
+	{ 0x4027, 0x32 },
 	{ 0x4028, 0x00 },
 	{ 0x4029, 0x40 },
 	{ 0x402a, 0x00 },

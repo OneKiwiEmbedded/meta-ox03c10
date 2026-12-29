@@ -1,0 +1,74 @@
+# Hướng dẫn test OX03C10 (chụp ảnh, quay video, HDMI qua ISP)
+
+Board chạy image build với `meta-ox03c10` (kernel, dtb và `/root/v4l2-init.sh`).
+Mọi hình đều qua ISP Renesas: `/dev/video0fr`, 1920x1080, 30 fps.
+
+## 1. Khởi động camera và ISP
+
+Chạy một lần sau mỗi lần boot, khoảng 15 giây:
+```sh
+cd /root && ./v4l2-init.sh
+```
+Kết quả đúng: `preset=0, (1920, 1080) => 1920x1080+0+0` và `v4l2-init.sh: done.`
+
+## 2. Xem hình trên HDMI
+
+Cắm board HDMI và màn hình trước khi bật nguồn.
+```sh
+export WAYLAND_DISPLAY=/run/wayland-0
+gst-launch-1.0 v4l2src device=/dev/video0fr io-mode=dmabuf ! \
+  video/x-raw,width=1920,height=1080,format=NV12 ! \
+  queue max-size-buffers=4 max-size-bytes=0 max-size-time=0 ! \
+  waylandsink fullscreen=true sync=false
+```
+Dừng bằng `Ctrl+C`. Hình bị xoay: thêm `rotate-method=90r` hoặc `rotate-method=90l`
+vào sau `waylandsink`.
+
+## 3. Chụp ảnh
+
+```sh
+v4l2-ctl -d /dev/video0fr --set-fmt-video=width=1920,height=1080,pixelformat=NV12 \
+  --stream-mmap --stream-skip=120 --stream-count=1 --stream-to=/tmp/photo.nv12
+gst-launch-1.0 -q filesrc location=/tmp/photo.nv12 ! \
+  rawvideoparse width=1920 height=1080 format=nv12 ! \
+  videoconvert ! jpegenc quality=92 ! filesink location=/root/photo.jpg
+```
+Lệnh bỏ 120 khung đầu để ISP kịp chỉnh sáng và cân bằng trắng.
+
+## 4. Quay video
+
+H.264, 10 giây (`num-buffers` = số giây x 30):
+```sh
+gst-launch-1.0 -e v4l2src device=/dev/video0fr io-mode=dmabuf num-buffers=300 ! \
+  video/x-raw,width=1920,height=1080,format=NV12 ! \
+  queue max-size-buffers=4 max-size-bytes=0 max-size-time=0 ! \
+  omxh264enc control-rate=2 target-bitrate=8000000 use-dmabuf=true ! \
+  h264parse ! qtmux ! filesink location=/root/video.mp4
+```
+H.265: dùng `omxh265enc` và `h265parse`. Bỏ `num-buffers` để quay tới khi bấm
+`Ctrl+C`; giữ `-e`, nếu không file mp4 sẽ hỏng.
+
+Chép file về, chạy trên máy tính:
+```sh
+scp root@<board-ip>:/root/photo.jpg root@<board-ip>:/root/video.mp4 .
+```
+
+## 5. Đo fps
+
+```sh
+gst-launch-1.0 -v v4l2src device=/dev/video0fr num-buffers=150 ! \
+  video/x-raw,width=1920,height=1080,format=NV12 ! \
+  fpsdisplaysink video-sink=fakesink text-overlay=false sync=false 2>&1 | grep average | tail -1
+```
+Kết quả đúng: khoảng 30 fps, `dropped: 0`.
+
+## 6. Khi bị lỗi
+
+| Hiện tượng | Kiểm tra |
+|---|---|
+| Không có hình, lệnh đứng yên | `dmesg \| grep -i -E "ox03c10\|lanes found"`: phải có chip ID `58 03 43` và `2 lanes found` |
+| `4 lanes found` | dtb cũ: chép lại `Image` và dtb build từ layer này |
+| `v4l2-init.sh` in ra `(3864, 2176)` | script cũ: chép `v4l2-init.sh` của layer này vào `/root` |
+| `Failed to connect to Wayland display` | `systemctl status weston`; cắm HDMI rồi chạy `systemctl restart weston` |
+| `Device or resource busy` | chương trình khác đang dùng camera: `ps -ef \| grep -E "gst-launch\|v4l2-ctl"` |
+| Hình mờ | chỉnh nét ống kính |

@@ -1,0 +1,74 @@
+# OX03C10 test guide (ISP photo, video, HDMI)
+
+Board with an image built with `meta-ox03c10` (kernel, dtb and `/root/v4l2-init.sh`).
+All pictures go through the Renesas ISP: `/dev/video0fr`, 1920x1080, 30 fps.
+
+## 1. Start the camera and the ISP
+
+Once after every boot, about 15 s:
+```sh
+cd /root && ./v4l2-init.sh
+```
+Expected: `preset=0, (1920, 1080) => 1920x1080+0+0` and `v4l2-init.sh: done.`
+
+## 2. HDMI preview
+
+Connect the HDMI board and the monitor before power-on.
+```sh
+export WAYLAND_DISPLAY=/run/wayland-0
+gst-launch-1.0 v4l2src device=/dev/video0fr io-mode=dmabuf ! \
+  video/x-raw,width=1920,height=1080,format=NV12 ! \
+  queue max-size-buffers=4 max-size-bytes=0 max-size-time=0 ! \
+  waylandsink fullscreen=true sync=false
+```
+Stop with `Ctrl+C`. Rotated picture: add `rotate-method=90r` or `rotate-method=90l`
+after `waylandsink`.
+
+## 3. Take a photo
+
+```sh
+v4l2-ctl -d /dev/video0fr --set-fmt-video=width=1920,height=1080,pixelformat=NV12 \
+  --stream-mmap --stream-skip=120 --stream-count=1 --stream-to=/tmp/photo.nv12
+gst-launch-1.0 -q filesrc location=/tmp/photo.nv12 ! \
+  rawvideoparse width=1920 height=1080 format=nv12 ! \
+  videoconvert ! jpegenc quality=92 ! filesink location=/root/photo.jpg
+```
+The first 120 frames are skipped so that exposure and white balance settle.
+
+## 4. Record a video
+
+10 s of H.264 (`num-buffers` = seconds x 30):
+```sh
+gst-launch-1.0 -e v4l2src device=/dev/video0fr io-mode=dmabuf num-buffers=300 ! \
+  video/x-raw,width=1920,height=1080,format=NV12 ! \
+  queue max-size-buffers=4 max-size-bytes=0 max-size-time=0 ! \
+  omxh264enc control-rate=2 target-bitrate=8000000 use-dmabuf=true ! \
+  h264parse ! qtmux ! filesink location=/root/video.mp4
+```
+H.265: use `omxh265enc` and `h265parse`. Without `num-buffers` it records until
+`Ctrl+C`; keep `-e`, otherwise the mp4 file is not closed correctly.
+
+Copy the files, on the PC:
+```sh
+scp root@<board-ip>:/root/photo.jpg root@<board-ip>:/root/video.mp4 .
+```
+
+## 5. Frame rate
+
+```sh
+gst-launch-1.0 -v v4l2src device=/dev/video0fr num-buffers=150 ! \
+  video/x-raw,width=1920,height=1080,format=NV12 ! \
+  fpsdisplaysink video-sink=fakesink text-overlay=false sync=false 2>&1 | grep average | tail -1
+```
+Expected: about 30 fps, `dropped: 0`.
+
+## 6. Problems
+
+| Problem | Check |
+|---|---|
+| No picture, the command waits | `dmesg \| grep -i -E "ox03c10\|lanes found"`: chip ID `58 03 43` and `2 lanes found` |
+| `4 lanes found` | old dtb: copy `Image` and the dtb of this layer |
+| `(3864, 2176)` in the init output | old `v4l2-init.sh`: copy the one of this layer to `/root` |
+| `Failed to connect to Wayland display` | `systemctl status weston`; connect HDMI, then `systemctl restart weston` |
+| `Device or resource busy` | another program uses the camera: `ps -ef \| grep -E "gst-launch\|v4l2-ctl"` |
+| Blurred picture | adjust the lens focus |

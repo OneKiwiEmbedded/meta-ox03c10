@@ -7,6 +7,7 @@
  * OX03C10 1920x1080 30 fps linear HCG RAW10, 2 lanes 996 Mbps, 24 MHz XVCLK.
  * Same table as in imx415.c. From the Rockchip OX03C10 driver,
  * Copyright (C) 2023 Rockchip Electronics Co., Ltd. (GPL-2.0).
+ * OneKiwi: 2 lanes (0x3012), black level 50 for the ISP calibration (0x4027).
  * Address 0xFFFF = wait, value in ms.
  */
 static const acam_reg_t ox03c10_linear_hcg_raw10_996mbps[] = {
@@ -703,7 +704,7 @@ static const acam_reg_t ox03c10_linear_hcg_raw10_996mbps[] = {
     { 0x4022, 0x40, 0x0, 1 },
     { 0x4023, 0x20, 0x0, 1 },
     { 0x4026, 0x00, 0x0, 1 },
-    { 0x4027, 0x40, 0x0, 1 },
+    { 0x4027, 0x32, 0x0, 1 },
     { 0x4028, 0x00, 0x0, 1 },
     { 0x4029, 0x40, 0x0, 1 },
     { 0x402a, 0x00, 0x0, 1 },
