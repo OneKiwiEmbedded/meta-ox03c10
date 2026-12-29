@@ -1,0 +1,107 @@
+From: quangdinhxuan <quang.dinh@ontech.com.vn>
+Subject: [PATCH] arm64: dts: renesas: onekiwi-rzv2h-4gb: OX03C10 camera
+
+Camera nodes only, the rest of the board DTS is unchanged:
+- clk_ext_camera 24 MHz (OX03C10 module XVCLK)
+- imx415a@36 (OX03C10) on i2c6_csi0, no reset-gpios, link-frequencies
+  498 MHz (RAW10, 996 Mbps/lane) and 300 MHz (RAW12, 600 Mbps/lane)
+- gpio-hogs P3_1 (camera power) and P3_0 (camera reset) high
+- lens and sensor nodes enabled
+
+The ISP nodes (input_video_control, iq, isp -> imx415a) are enabled by
+meta-onekiwi (onekiwi-rzv2h-isp.dtsi) when meta-rz-isp is used.
+---
+diff --git a/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts b/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts
+index 78025d7..d6b0cf9 100644
+--- a/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts
++++ b/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts
+@@ -168,7 +168,7 @@
+ 	clk_ext_camera: clk_ext_camera {
+  		compatible = "fixed-clock";
+  		#clock-cells = <0>;
+-		clock-frequency = <74250000>;
++		clock-frequency = <24000000>;	/* OX03C10 module: 24 MHz XVCLK */
+  	};
+  
+ 	imx415_ovdd_1v8: 1p8v {
+@@ -674,22 +674,22 @@
+ &i2c6_csi0 {
+ 	status = "okay";
+ 
+-	imx415a: imx415@1a {
++	imx415a: imx415@36 {
+ 		compatible = "sony,imx415";
+-		reg = <0x1a>;
++		reg = <0x36>;	/* OX03C10 I2C address (SID low) */
+ 		status = "okay";
+ 		clock-names = "inck";
+ 		clocks = <&clk_ext_camera>;
+ 		ovdd-supply = <&imx415_ovdd_1v8>;
+ 		avdd-supply = <&imx415_avdd_2v9>;
+ 		dvdd-supply = <&imx415_dvdd_1v1>;
+-		reset-gpios = <&pinctrl RZG2L_GPIO(3, 1) GPIO_ACTIVE_LOW>;
+ 
+ 		port {
+ 			imx415a_to_csi20: endpoint {
+ 				clock-lanes = <0>;
+ 				data-lanes = <1 2 3 4>;
+-				link-frequencies = /bits/ 64 <445500000 445500000 445500000 445500000>;
++				/* RAW10 996 Mbps/lane, RAW12 600 Mbps/lane (imx415.c) */
++				link-frequencies = /bits/ 64 <498000000 300000000>;
+ 				remote-endpoint = <&csi20_in>;
+ 			};
+ 		};
+@@ -743,11 +743,9 @@
+ 	status = "okay";
+ };
+ 
+-/*
+ &lens {
+ 	status = "okay";
+ };
+-*/
+ 
+ &ohci0 {
+ 	memory-region = <&global_cma>;
+@@ -863,11 +861,9 @@
+ 	status = "okay";
+ };
+ 
+-/*
+ &sensor {
+ 	status = "okay";
+ };
+-*/
+ 
+ /* eMMC */
+ &sdhi0 {
+@@ -1078,12 +1074,23 @@
+ 
+ &pinctrl {
+ 	/* cam0_pwr_en is used by Google Coral Camera from CSI20 and CSI21 */
+-	// cam0_pwr_en {
+-	// 	gpio-hog;
+-	// 	gpios = <RZG2L_GPIO(3, 1) GPIO_ACTIVE_HIGH>;
+-	// 	output-high;
+-	// 	line-name = "cam0_pwr_en";
+-	// };
++	/*
++	 * OX03C10: both control pins of the camera connector stay high (power
++	 * enable and reset released). imx415.c resets the sensor over I2C.
++	 */
++	cam0_pwr_en {
++		gpio-hog;
++		gpios = <RZG2L_GPIO(3, 1) GPIO_ACTIVE_HIGH>;
++		output-high;
++		line-name = "cam0_pwr_en";
++	};
++
++	cam0_reset_n {
++		gpio-hog;
++		gpios = <RZG2L_GPIO(3, 0) GPIO_ACTIVE_HIGH>;
++		output-high;
++		line-name = "cam0_reset_n";
++	};
+ 
+ 	can2_pins: can2 {
+ 		pinmux = <RZG2L_PORT_PINMUX(8,5,5)>, /* CAN2_RX */

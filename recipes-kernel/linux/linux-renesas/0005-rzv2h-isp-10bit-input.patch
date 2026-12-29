@@ -1,0 +1,19 @@
+From: quangdinhxuan <quang.dinh@ontech.com.vn>
+Subject: [PATCH] media: rzv2h-isp: 10-bit sensor input
+
+The OX03C10 linear mode sends RAW10. The stock value is 12-bit for the
+IMX415 (Renesas R01AN8271EJ0100, section 2.5).
+---
+diff --git a/drivers/media/platform/renesas/rzv2h-isp/v4l2_dev/src/fw_lib/isp_config_seq.h b/drivers/media/platform/renesas/rzv2h-isp/v4l2_dev/src/fw_lib/isp_config_seq.h
+index 5246b60..ee5a202 100644
+--- a/drivers/media/platform/renesas/rzv2h-isp/v4l2_dev/src/fw_lib/isp_config_seq.h
++++ b/drivers/media/platform/renesas/rzv2h-isp/v4l2_dev/src/fw_lib/isp_config_seq.h
+@@ -84,7 +84,7 @@ static acam_reg_t settings_context[] = {
+     { 0x18f2c, 0xfffff, 0xfffff,4 },
+     { 0x18f30, 0x1000001, 0x3fff3fff,4 },
+     { 0x18f34, 0x1000001, 0x3fff3fff,4 },
+-    { 0x18f98, 0x20000, 0x70007,4 },
++    { 0x18f98, 0x10000, 0x70007,4 }, /* OneKiwi: 10-bit sensor input (12-bit: 0x20000) */
+     { 0x18f9c, 0x0, 0x3ffff,4 },
+     { 0x18fa0, 0x0, 0x1fff,2 },
+     { 0x18fa4, 0x0, 0xfff,2 },
