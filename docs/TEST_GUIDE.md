@@ -72,8 +72,10 @@ Expected: about 30 fps, `dropped: 0`.
 ## 6. HDR check
 
 Point the camera at a lit lamp and take one photo in each mode (section 3, with a
-different file name). In HDR mode the lamp keeps its shape and the room around it
-stays visible; in normal mode either the lamp is a white patch or the room is dark.
+different file name). In normal mode the lamp is one flat white area; in HDR mode it
+still has detail inside and the darker parts have less noise. With a white ceiling
+around the lamp the difference is small; it is easier to see with a bright lamp or
+window and dark objects in the same picture.
 
 ## 7. Problems
 

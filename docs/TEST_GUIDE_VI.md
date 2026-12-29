@@ -72,8 +72,9 @@ Kết quả đúng: khoảng 30 fps, `dropped: 0`.
 ## 6. Kiểm tra HDR
 
 Chĩa camera vào một bóng đèn đang sáng, chụp mỗi mode một tấm (mục 3, đổi tên file).
-Mode HDR: bóng đèn còn rõ hình dạng và căn phòng xung quanh vẫn thấy được. Mode
-thường: hoặc đèn thành mảng trắng, hoặc căn phòng bị tối.
+Mode thường: bóng đèn là một mảng trắng phẳng. Mode HDR: bên trong bóng đèn còn chi
+tiết, vùng tối ít nhiễu hơn. Nếu quanh đèn là trần trắng thì khác biệt nhỏ; dễ thấy
+nhất khi trong hình có đèn hoặc cửa sổ rất sáng cùng với đồ vật tối.
 
 ## 7. Khi bị lỗi
 
