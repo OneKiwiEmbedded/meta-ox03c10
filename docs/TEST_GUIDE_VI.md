@@ -88,7 +88,7 @@ nhất khi trong hình có đèn hoặc cửa sổ rất sáng cùng với đồ
 | Không có hình, lệnh đứng yên | `dmesg \| grep -i -E "ox03c10\|lanes found"`: phải có chip ID `58 03 43` và `2 lanes found` |
 | `4 lanes found` | dtb cũ: chép lại `Image` và dtb build từ layer này |
 | `unknown mode - hdr` | script cũ: chép `v4l2-init.sh` của layer này vào `/root` |
-| Hình HDR bị hồng hoặc rất tối | kernel cũ chạy với script mới: chép `Image` của nhánh này rồi reboot |
+| Hình HDR bị hồng hoặc rất tối | kernel cũ chạy với script mới: chép `Image` build với layer này rồi reboot |
 | `v4l2-init.sh` in ra `(3864, 2176)` | script cũ: chép `v4l2-init.sh` của layer này vào `/root` |
 | `Failed to connect to Wayland display` | `systemctl status weston`; cắm HDMI rồi chạy `systemctl restart weston` |
 | Hình trắng xóa sau khi đổi mode, `dmesg` có `ac_isp4uf ... already opened` | chương trình ISP cũ còn chạy: dùng `v4l2-init.sh` của layer này, hoặc chạy `killall mali_iv021_isp-single.elf` trước |

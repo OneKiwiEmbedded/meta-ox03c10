@@ -89,7 +89,7 @@ window and dark objects in the same picture.
 | No picture, the command waits | `dmesg \| grep -i -E "ox03c10\|lanes found"`: chip ID `58 03 43` and `2 lanes found` |
 | `4 lanes found` | old dtb: copy `Image` and the dtb of this layer |
 | `unknown mode - hdr` | old `v4l2-init.sh`: copy the one of this layer to `/root` |
-| HDR picture pink or very dark | old kernel with the new script: copy `Image` of this branch, reboot |
+| HDR picture pink or very dark | old kernel with the new script: copy the `Image` built with this layer, reboot |
 | `(3864, 2176)` in the init output | old `v4l2-init.sh`: copy the one of this layer to `/root` |
 | `Failed to connect to Wayland display` | `systemctl status weston`; connect HDMI, then `systemctl restart weston` |
 | White picture after changing the mode, `ac_isp4uf ... already opened` in `dmesg` | an old ISP program is still running: use the `v4l2-init.sh` of this layer, or run `killall mali_iv021_isp-single.elf` first |

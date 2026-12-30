@@ -5,14 +5,19 @@ Camera layer for the **OmniVision OX03C10 module** on `onekiwi-rzv2h-4gb` and
 in `meta-renesas` (OneKiwiEmbedded/renesas-rz-meta-4, branch
 `feature/sdk60-onekiwi`). Same structure as `meta-imx412`.
 
-**Branch `hdr`:** same as `sdk6.0`, plus HDR through the ISP: `v4l2-init.sh hdr`.
+**Two modes in one build, chosen on the board:**
+
+```sh
+/root/v4l2-init.sh        # normal
+/root/v4l2-init.sh hdr    # HDR
+```
 
 **Status (2026-12-29), 8GB board:**
 
 | | |
 |---|---|
-| Normal mode (RAW10) | tested with the `sdk6.0` image: 30 fps, photo, H.264, H.265 |
-| HDR mode (RAW12) | tested with the kernel, dtb and `v4l2-init.sh` of this branch: 30 fps, photo, H.264, switching between both modes |
+| Normal mode (RAW10) | tested: 30 fps, photo, H.264, H.265 |
+| HDR mode (RAW12) | tested with the kernel, dtb and `v4l2-init.sh` of this layer: 30 fps, photo, H.264, switching between both modes |
 | HDR compared with normal, same window view at dusk | outside and room visible in both; noise in dark parts 0.3 (HDR) and 2.7 (normal); the HDR sky is paler |
 | Complete `core-image-weston` image, HDMI output, 4GB board | not tested yet |
 
