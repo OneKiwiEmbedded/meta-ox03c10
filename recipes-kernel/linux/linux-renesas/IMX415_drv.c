@@ -61,6 +61,11 @@
 // Frames between two forced writes of exposure and gain (see sensor_update)
 #define REFRESH_FRAMES 30
 
+// Camera detection before the register table is written
+#define OX03C10_CHIP_ID_H 0x58
+#define DETECT_TRIES 3
+#define DETECT_WAIT_US 20000
+
 #define PIXEL_AREA_1920x1080 {.horizontal = {0, 0, 0, 1920, 0, 0, 0}, .vertical = {0, 0, 0, 1080, 0, 0, 1}}
 
 static void sensor_get_lines_per_second( void *ctx );
@@ -128,6 +133,7 @@ typedef struct _sensor_context_t {
     uint8_t address; // Sensor address for direct write (not used currently)
     uint8_t seq_width;
     uint8_t streaming_flg;
+    uint8_t present; // the sensor answered in the last sensor_set_mode()
     uint16_t again;
     uint16_t int_time;
     uint16_t last_written_again;
@@ -203,11 +209,31 @@ static void sensor_alloc_integration_time( void *ctx, uint16_t *int_time_S, uint
     p_ctx->int_time = *int_time_S;
 }
 
+// Without a camera every register write fails and prints 6 lines, more than 6000
+// lines and 27 s at boot. A connected sensor answers at once, so ask for the chip
+// ID a few times and skip all writes when there is no answer.
+static uint8_t sensor_detect( sensor_context_t *p_ctx )
+{
+    int i;
+
+    for ( i = 0; i < DETECT_TRIES; i++ ) {
+        if ( i )
+            system_timer_usleep( DETECT_WAIT_US );
+        if ( acamera_sbus_read_u8( &p_ctx->sbus, 0x300A ) == OX03C10_CHIP_ID_H )
+            return 1;
+    }
+    LOG( LOG_ERR, "OX03C10: no camera at I2C address 0x36, check the cable (power off first)" );
+    return 0;
+}
+
 static void sensor_update( void *ctx )
 {
     sensor_context_t *p_ctx = ctx;
     acamera_sbus_ptr_t p_sbus = &p_ctx->sbus;
     uint16_t again_reg = p_ctx->again << 4;
+
+    if ( !p_ctx->present )
+        return;
 
     // imx415.c loads the sensor registers again at stream start, after
     // sensor_set_mode(). Write the values from time to time even when they do
@@ -259,7 +285,9 @@ static void sensor_set_mode( void *ctx, uint8_t mode )
         LOG( LOG_CRIT, "invalid mode %d\n", mode );
         mode = 0;
     }
-    sensor_load_sequence( p_sbus, p_ctx->seq_width, p_sensor_data, supported_modes[mode].seq_table_index );
+    p_ctx->present = sensor_detect( p_ctx );
+    if ( p_ctx->present )
+        sensor_load_sequence( p_sbus, p_ctx->seq_width, p_sensor_data, supported_modes[mode].seq_table_index );
 
     p_ctx->wdr_mode = supported_modes[mode].wdr_mode;
     p_ctx->last_written_again = 0;
@@ -321,7 +349,8 @@ static void write_register( void *ctx, uint32_t address, uint32_t data )
     system_timer_usleep( 10 );
     sensor_context_t *p_ctx = ctx;
     acamera_sbus_ptr_t p_sbus = &p_ctx->sbus;
-    acamera_sbus_write_u8( p_sbus, address, data );
+    if ( p_ctx->present )
+        acamera_sbus_write_u8( p_sbus, address, data );
 }
 
 static void stop_streaming( void *ctx )
@@ -329,7 +358,8 @@ static void stop_streaming( void *ctx )
     sensor_context_t *p_ctx = ctx;
     acamera_sbus_ptr_t p_sbus = &p_ctx->sbus;
     p_ctx->streaming_flg = 0;
-    acamera_sbus_write_u8( p_sbus, 0x0100, 0x00 ); // Standby mode
+    if ( p_ctx->present )
+        acamera_sbus_write_u8( p_sbus, 0x0100, 0x00 ); // Standby mode
 }
 
 static void start_streaming( void *ctx )
@@ -337,7 +367,8 @@ static void start_streaming( void *ctx )
     sensor_context_t *p_ctx = ctx;
     acamera_sbus_ptr_t p_sbus = &p_ctx->sbus;
     p_ctx->streaming_flg = 1;
-    acamera_sbus_write_u8( p_sbus, 0x0100, 0x01 ); // Streaming mode
+    if ( p_ctx->present )
+        acamera_sbus_write_u8( p_sbus, 0x0100, 0x01 ); // Streaming mode
 }
 
 void sensor_deinit_imx415( void *ctx )
@@ -388,6 +419,7 @@ void sensor_init_imx415( void **ctx, sensor_control_t *ctrl )
         p_ctx->address = SENSOR_DEV_ADDRESS;
         p_ctx->seq_width = 1;
         p_ctx->streaming_flg = 0;
+        p_ctx->present = 0;
         p_ctx->again = AGAIN_REG_MIN;
         p_ctx->int_time = OX03C10_INT_MAX / 2;
         p_ctx->wdr_mode = WDR_MODE_LINEAR;
