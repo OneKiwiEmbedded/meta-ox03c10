@@ -1,4 +1,4 @@
-# OmniVision OX03C10 camera for OneKiwi RZ/V2H 4GB/8GB
+# OmniVision OX03C10 camera for OneKiwi RZ/V2H 4GB/8GB and the Renesas kit (rzv2h-evk, CN7)
 # (SDK 6.0, scarthgap, Linux 6.1 + meta-rz-isp):
 # 24 MHz XVCLK, I2C 0x36, one camera on CSI20, 2 lanes, 1920x1080 30 fps,
 # linear RAW10 996 Mbps/lane or HDR PWL RAW12 600 Mbps/lane, both through the ISP.
@@ -27,11 +27,19 @@ OX03C10_PATCHES:onekiwi-rzv2h-8gb = " \
     0005-rzv2h-isp-10bit-input.patch \
     0006-rzv2h-isp-ox03c10-hdr-calibration.patch \
 "
+OX03C10_PATCHES:rzv2h-evk = " \
+    0007-rzv2h-evk-ox03c10-dts.patch \
+    0003-rzv2h-isp-min-capture-buffers.patch \
+    0004-v4l2-async-fix-null-fwnode-deref.patch \
+    0005-rzv2h-isp-10bit-input.patch \
+    0006-rzv2h-isp-ox03c10-hdr-calibration.patch \
+"
 
 OX03C10_FILES = "imx415.c IMX415_drv.c IMX415_seq.h IMX415_config.h acamera_calibrations_ox03c10_hdr.c"
 
 SRC_URI:append:onekiwi-rzv2h-4gb = " ${@' '.join('file://%s;apply=no' % p for p in d.getVar('OX03C10_PATCHES').split())} ${@' '.join('file://%s' % f for f in d.getVar('OX03C10_FILES').split())}"
 SRC_URI:append:onekiwi-rzv2h-8gb = " ${@' '.join('file://%s;apply=no' % p for p in d.getVar('OX03C10_PATCHES').split())} ${@' '.join('file://%s' % f for f in d.getVar('OX03C10_FILES').split())}"
+SRC_URI:append:rzv2h-evk = " ${@' '.join('file://%s;apply=no' % p for p in d.getVar('OX03C10_PATCHES').split())} ${@' '.join('file://%s' % f for f in d.getVar('OX03C10_FILES').split())}"
 
 do_patch[postfuncs] += "ox03c10_apply"
 ox03c10_apply() {

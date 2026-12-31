@@ -1,7 +1,8 @@
 # meta-ox03c10 (SDK 6.0 / scarthgap / kernel 6.1)
 
 Camera layer for the **OmniVision OX03C10 module** on `onekiwi-rzv2h-4gb` and
-`onekiwi-rzv2h-8gb`. Only the camera differences live here; the board BSP stays
+`onekiwi-rzv2h-8gb`, and on the Renesas RZ/V2H Evaluation Board Kit (`rzv2h-evk`,
+connector CN7). Only the camera differences live here; the board BSP stays
 in `meta-renesas` (OneKiwiEmbedded/renesas-rz-meta-4, branch
 `feature/sdk60-onekiwi`). Same structure as `meta-imx412`.
 
@@ -20,6 +21,7 @@ in `meta-renesas` (OneKiwiEmbedded/renesas-rz-meta-4, branch
 | HDR mode (RAW12) | tested with the kernel, dtb and `v4l2-init.sh` of this layer: 30 fps, photo, H.264, switching between both modes |
 | HDR compared with normal, same window view at dusk | outside and room visible in both; noise in dark parts 0.3 (HDR) and 2.7 (normal); the HDR sky is paler |
 | Complete `core-image-weston` image, HDMI output, 4GB board | not tested yet |
+| Renesas kit `rzv2h-evk` (Ver 1), CN7 | chip ID read over I2C; kernel build and pictures not tested yet |
 
 **Using the camera (ISP photo, video, HDMI): [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md),
 Vietnamese: [docs/TEST_GUIDE_VI.md](docs/TEST_GUIDE_VI.md).**
@@ -45,6 +47,7 @@ entity `imx415 ...`) so the Renesas ISP software accepts it.
 | `IMX415_drv.c`, `IMX415_seq.h`, `IMX415_config.h` | ISP sensor wrapper (preset 0/1 = RAW10, 2/3 = HDR RAW12, exposure and analog gain 1x..15.5x) |
 | `acamera_calibrations_ox03c10_hdr.c` | ISP tables of the HDR mode: decompander, static white balance, maximum ISP gain |
 | `0001-*-4gb-*.patch`, `0002-*-8gb-*.patch` | camera nodes of the board dts |
+| `0007-rzv2h-evk-*.patch` | camera nodes of the Renesas kit dts |
 | `0003-rzv2h-isp-min-capture-buffers.patch` | ISP reports 6 capture buffers (GStreamer frame rate) |
 | `0004-v4l2-async-fix-null-fwnode-deref.patch` | `match_fwnode()` checks `sd->fwnode` |
 | `0005-rzv2h-isp-10bit-input.patch` | ISP core input 10-bit (stock: 12-bit) |
@@ -61,6 +64,22 @@ the meta-rz-isp kernel patches.
 The register tables come from the Rockchip OX03C10 driver (GPL-2.0), with a
 10 ms wait after the soft reset, `0x3820 = 0x20` (BGGR) and `0x4317 = 0x08` (no
 embedded rows) added.
+
+## Renesas RZ/V2H kit (`rzv2h-evk`)
+
+Connect the module to **CN7** (CSI-2 CH0), power off first. Check that pin 1 (GND)
+of the cable is on pin 1 at both ends: a reversed cable puts 3.3 V on GND.
+
+| | Kit, CN7 |
+|---|---|
+| CSI / I2C | CSI20 / `i2c-0` |
+| Camera power (pin 17) | PB2, high |
+| Camera reset (pin 18) | P6_4, held high by a gpio-hog |
+
+- The kit uses one camera with this layer (stock meta-rz-isp: two IMX415).
+- dtb: `r9a09g057h44-rzv2h-evk.dtb` (Ver 1), `r9a09g057h44-rzv2h-evk-ver2.dtb` (Ver 2).
+- Kernel, U-Boot and TF-A come from the Renesas repositories. Do not flash a OneKiwi
+  bootloader on the kit, the DDR setting is different.
 
 ## HDR mode
 
@@ -83,10 +102,12 @@ mode used here is in the driver but not on the Renesas support list.
 Layers next to `poky`: `meta-renesas`, `meta-rz-features/meta-rz-isp`,
 `meta-ox03c10`.
 ```
-cp meta-ox03c10/docs/template/conf/onekiwi-rzv2h-8gb/*.conf build/conf/   # or onekiwi-rzv2h-4gb
+cp meta-ox03c10/docs/template/conf/onekiwi-rzv2h-8gb/*.conf build/conf/   # or onekiwi-rzv2h-4gb, rzv2h-evk
 MACHINE=onekiwi-rzv2h-8gb bitbake linux-renesas -c cleansstate
 MACHINE=onekiwi-rzv2h-8gb bitbake core-image-weston
 ```
+For the Renesas kit use `MACHINE=rzv2h-evk`.
+
 Or replace the camera layer line in your own `bblayers.conf`. Do not combine
 with another camera layer (`meta-imx412`, `meta-imx415-arducam`).
 
@@ -94,7 +115,8 @@ with another camera layer (`meta-imx412`, `meta-imx415-arducam`).
 
 1. Chip ID, works with any image (our module: `0x58 0x03 0x43`):
 ```
-i2ctransfer -y 12 w2@0x36 0x30 0x0a r3
+i2ctransfer -y 12 w2@0x36 0x30 0x0a r3     # OneKiwi 8GB
+i2ctransfer -y 0 w2@0x36 0x30 0x0a r3      # Renesas kit, CN7
 ```
 
 2. New `Image` + dtb, then the driver:

@@ -1,0 +1,83 @@
+From: quangdinhxuan <quang.dinh@ontech.com.vn>
+Subject: [PATCH] arm64: dts: renesas: rzv2h-evk: OX03C10 camera on CN7
+
+Renesas RZ/V2H Evaluation Board Kit (Ver 1 and Ver 2), on top of the
+meta-rz-isp patches (two IMX415):
+- one camera only (SINGLE_SENSOR), CN7 = CSI20 / CRU0, I2C0
+- clk_ext_camera 24 MHz (OX03C10 module XVCLK)
+- imx415a@36 (OX03C10), 2 data lanes, link-frequencies 498 MHz (RAW10)
+  and 300 MHz (RAW12), no reset-gpios
+- gpio-hog P6_4 (camera reset) high; PB2 (camera power) is already high
+---
+--- a/arch/arm64/boot/dts/renesas/rzv2h-evk-common.dtsi
++++ b/arch/arm64/boot/dts/renesas/rzv2h-evk-common.dtsi
+@@ -11,7 +11,8 @@
+ #include <dt-bindings/gpio/gpio.h>
+ #include "r9a09g057.dtsi"
+ 
+-// #define SINGLE_SENSOR
++/* OX03C10: one camera on CN7 (CSI20) */
++#define SINGLE_SENSOR
+ 
+ /*
+  * SSI-DA7212
+@@ -254,7 +255,7 @@
+ 	clk_ext_camera: clk_ext_camera {
+ 		compatible = "fixed-clock";
+ 		#clock-cells = <0>;
+-		clock-frequency = <74250000>;
++		clock-frequency = <24000000>;	/* OX03C10 module: 24 MHz XVCLK */
+ 	};
+ 
+ 	imx415_ovdd_1v8: 1p8v {
+@@ -387,21 +388,21 @@
+ 
+ 	status = "okay";
+ 
+-	imx415a: imx415@1a {
++	imx415a: imx415@36 {
+ 		compatible = "sony,imx415";
+-		reg = <0x1a>;
++		reg = <0x36>;	/* OX03C10 I2C address (SID low) */
+ 		clock-names = "inck";
+ 		clocks = <&clk_ext_camera>;
+ 		ovdd-supply = <&imx415_ovdd_1v8>;
+ 		avdd-supply = <&imx415_avdd_2v9>;
+ 		dvdd-supply = <&imx415_dvdd_1v1>;
+-		reset-gpios = <&pinctrl RZV2H_GPIO(6, 4) GPIO_ACTIVE_LOW>;
+ 
+ 		port {
+ 			imx415a_to_csi20: endpoint {
+ 				clock-lanes = <0>;
+-				data-lanes = <1 2 3 4>;
+-				link-frequencies = /bits/ 64 <445500000 445500000 445500000 445500000>;
++				data-lanes = <1 2>;	/* the module connects 2 lanes only */
++				/* RAW10 996 Mbps/lane, RAW12 600 Mbps/lane (imx415.c) */
++				link-frequencies = /bits/ 64 <498000000 300000000>;
+ 				remote-endpoint = <&csi20_in>;
+ 			};
+ 		};
+@@ -598,7 +599,7 @@
+ 		port {
+ 			csi20_in: endpoint {
+ 				clock-lanes = <0>;
+-				data-lanes = <1 2 3 4>;
++				data-lanes = <1 2>;	/* OX03C10 module: 2 lanes only */
+ 				remote-endpoint = <&imx415a_to_csi20>;
+ 			};
+ 		};
+@@ -981,6 +982,14 @@
+ 		line-name = "cam0_pwr_en";
+ 	};
+ 
++	/* OX03C10 on CN7: reset released, imx415.c resets the sensor over I2C */
++	cam0_reset_n {
++		gpio-hog;
++		gpios = <RZV2H_GPIO(6, 4) GPIO_ACTIVE_HIGH>;
++		output-high;
++		line-name = "cam0_reset_n";
++	};
++
+ 	sdhi1_pins: sd1 {
+ 		sd1_dat_cmd {
+ 			pins = "SD1DAT0", "SD1DAT1", "SD1DAT2", "SD1DAT3", "SD1CMD";

@@ -2,3 +2,4 @@
 # IMX415 one (SBGGR12, 3840x2160).
 FILESEXTRAPATHS:prepend:onekiwi-rzv2h-4gb := "${THISDIR}/files:"
 FILESEXTRAPATHS:prepend:onekiwi-rzv2h-8gb := "${THISDIR}/files:"
+FILESEXTRAPATHS:prepend:rzv2h-evk := "${THISDIR}/files:"
